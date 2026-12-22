@@ -159,6 +159,75 @@ class FirstListenTests(unittest.TestCase):
             with self.assertRaises(fl.ListenError):
                 fl.prepare_signal(tone(1), SR, self.path, seconds=seconds)
 
+    def test_lyrics_land_in_window_and_stay_blind(self):
+        lrc = ("[ti:HIDDEN TITLE]\n[ar:Nobody]\n"
+               "[00:01.00] first line\n[00:06.00] second line\n")
+        lyrics = fl.parse_lrc(lrc)
+        self.assertEqual([t for _, t in lyrics], ['first line', 'second line'])
+        fl.prepare_signal(tone(10), SR, self.path, seconds=5, lyrics=lyrics)
+        p1 = fl.next_passage(self.path)
+        self.assertEqual([l['text'] for l in p1['lyrics']], ['first line'])
+        self.assertNotIn('second line', fl.encode(p1))
+        self.assertNotIn('HIDDEN', fl.encode(p1))
+        self.assertIn('first line', p1['card'])
+        self.assertIn('Words whose timing', p1['card'])
+        fl.save_note(self.path, p1['token'], 'noted')
+        p2 = fl.next_passage(self.path)
+        self.assertEqual([l['text'] for l in p2['lyrics']], ['second line'])
+
+    def test_lyrics_line_carries_motion_over_its_span(self):
+        lyrics = fl.parse_lrc("[00:00.50] held\n[00:09.00] end\n")
+        fl.prepare_signal(tone(10), SR, self.path, seconds=20, lyrics=lyrics)
+        held = fl.next_passage(self.path)['lyrics'][0]
+        self.assertAlmostEqual(held['duration_s'], 8.5, places=1)
+        self.assertGreater(len(held['motion']), 1)
+        self.assertTrue(all('rms_dbfs' in m for m in held['motion']))
+
+    def test_no_lyrics_leaves_packet_and_card_unchanged(self):
+        fl.prepare_signal(tone(10), SR, self.path, seconds=5)
+        p = fl.next_passage(self.path)
+        self.assertNotIn('lyrics', p)
+        self.assertNotIn('Words', p['card'])
+
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StagerNoteTests(unittest.TestCase):
+    """The stager's part of the priming slot: sealed at prepare, never in a packet, revealed at finish."""
+
+    def test_sealed_until_finish(self):
+        import json as _json, os as _os, tempfile as _tf
+        path = Path(_tf.mkdtemp()) / 'stager.sqlite'
+        fl.prepare_signal(tone(10.2), SR, path, metadata={'source_name': 'x.wav', 'stager_note': 'this is the one my grandmother played'})
+        p = fl.next_passage(path)
+        self.assertNotIn('grandmother', _json.dumps(p))
+        fl.save_note(path, p['token'], 'a note')
+        while not p.get('complete'):
+            p = fl.next_passage(path)
+            if p.get('complete'):
+                break
+            self.assertNotIn('grandmother', _json.dumps(p))
+            fl.save_note(path, p['token'], 'a note')
+        out = fl.finish(path)
+        self.assertEqual(out['metadata']['stager_note'], 'this is the one my grandmother played')
+
+    def test_setting_rides_with_first_packet_only_and_marks_primed(self):
+        import json as _json, tempfile as _tf
+        path = Path(_tf.mkdtemp()) / 'setting.sqlite'
+        fl.prepare_signal(tone(10.2), SR, path, seconds=5, metadata={'source_name': 'x.wav', 'setting': 'in a car at speed', 'primed': True})
+        p1 = fl.next_passage(path)
+        self.assertEqual(p1.get('setting'), 'in a car at speed')
+        self.assertTrue(p1['card'].startswith('Setting, from the person who staged this'))
+        fl.save_note(path, p1['token'], 'a note')
+        p2 = fl.next_passage(path)
+        self.assertNotIn('setting', p2)
+        self.assertNotIn('car at speed', _json.dumps(p2))
+        fl.save_note(path, p2['token'], 'a note')
+        p = p2
+        while not p.get('complete'):
+            p = fl.next_passage(path)
+            if not p.get('complete'):
+                fl.save_note(path, p['token'], 'a note')
+        self.assertTrue(fl.finish(path)['metadata']['primed'])

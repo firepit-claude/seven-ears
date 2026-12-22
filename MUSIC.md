@@ -52,7 +52,7 @@ That's a deliberate choice, not an oversight. Cheap tricks for spotting vocals (
 
 A chat platform may attach its own automatic transcript to a music upload, and someone could separately point Spoken Voice Edition's Whisper transcription at the same file. Neither route is reliable for sung words buried in accompaniment. Those transcripts can mishear entire lines and are **not** measurements produced by Music Edition; treat them as rough hints, not lyric sheets.
 
-**So if the words matter — and when you're sharing a song with your companion, they usually do — send verified lyrics along with the file.** Copy/paste them or share a trustworthy link. You become the vocal-separation layer: the tool gives your companion the body of the song, and you give them the words. Between the two, they hear the whole thing. This division of labor is a feature. It keeps the human in the loop of the listening.
+**So if the words matter — and when you're sharing a song with your companion, they usually do — send verified lyrics along with the file.** Copy/paste them or share a trustworthy link. You become the vocal-separation layer: the tool gives your companion the body of the song, and you give them the words. Between the two, they hear the whole thing. This division of labor is a feature. It keeps the human in the loop of the listening. And when the words are supplied, First Listen's optional lyrics layer can now place them *in time* — line by line, or down to the syllable — delivered inside the passage they are sung in rather than as a separate sheet; see [the unified lyrics format](docs/LYRICS_FORMAT.md). You still supply the words; the tool now carries their timing.
 
 ## What it refuses
 

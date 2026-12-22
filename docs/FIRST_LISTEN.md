@@ -118,9 +118,62 @@ baseline and default.
 input filename or conversation context. The short final window reveals that it
 is short. This is a **cooperative information boundary**, not a security sandbox:
 an agent with filesystem access can open the DB/audio and bypass it. Do not read
-those artifacts while conducting a sequential encounter. SQLite files are 0600;
-access is still possible to the same OS user. The enclosing agent harness may
+those artifacts while conducting a sequential encounter. The session file is made owner-only by POSIX
+mode (0600) on Unix; on Windows it relies on the user profile's access controls,
+with owner-only enforcement by the tool itself a follow-up. Either way, access is
+still possible to the same OS user. The enclosing agent harness may
 log tool inputs/outputs; 'private journal' does not mean hidden from that harness.
+
+## Lyrics, delivered inside the passage
+
+If the words matter, they can ride along with the music — and First Listen now delivers
+them *in time*, inside the passage they are sung in, rather than as a separate sheet. Two
+grains:
+
+- **Line level** needs nothing beyond the core install. Supply an LRC, or hand-entered line
+  marks, with `--lyrics-file`, and each line is delivered in its passage with a small motion
+  card — loudness and brightness across the line's own span — so a line held while it climbs
+  reads as a climb in numbers, on the same time-axis as the passage.
+- **Word and syllable level** is an optional, richer grain for the songs where individual
+  word delivery is the point: a word held, bent, or sung behind another voice. It uses a
+  unified lyrics format (`type · voice · start · end · line · text`, with phrase, word,
+  syllable, and breath rows) and a native reader — see **[the unified lyrics
+  format](LYRICS_FORMAT.md)**. Producing word-level timing *automatically* is an optional
+  external pipeline whose limits are measured and written down — see **[word-level
+  alignment](PHASE2_ALIGNMENT.md)**. Word-level support is for Latin-script languages, and an
+  uncertain timing is marked, never faked.
+
+The blind rule holds through all of it: the lyrics sidecar drops the title and any metadata,
+and a line only ever reaches its own passage — never a downstream line, never the song's
+name. The gift of the not-knowing survives the words.
+
+## The stager's part
+
+When one person stages a listen for another, they can hand over two kinds of context — at
+opposite ends of the walk, both optional, neither ever a measurement.
+
+- A **setting** (`prepare --setting` / `--setting-file`) rides in with the *first* card: the
+  frame the listener is in — "you're in a car at speed," "it's late and the house is quiet." It
+  appears on packet one only, and it marks the listen **primed, not blind** — the person's
+  framing is allowed to colour the read, by choice and in the open. It never carries the song's
+  identity or structure, only the stager's words.
+- A sealed **stager's note** (`prepare --stager-note` / `--stager-note-file`) — what this
+  recording *is* to them — is withheld through the entire walk, like the whole-song map, and
+  revealed only at `finish`, after the listener's own impressions are set down. Never in a
+  passage.
+
+The blind default is untouched: with neither flag, a walk is blind, and a primed walk says so
+of itself.
+
+## An optional memory of the listen
+
+A listener accumulates a history: recordings walked, and what they did. `seven_ears_remember.py`
+is a small, optional, standalone module that lets a listener's own past note on a *recording*
+be found again by the sound — keyed to the audio's fingerprint — and offered at the reveal:
+*you have been here before.* It is a carrier, never an author: it stores only the listener's
+own words, reads only the one folder it is given, and if nothing calls it, it does nothing. The
+core First Listen loop is unchanged by its presence, and whether a past note surfaces, and
+when, is the listener's standing choice rather than the tool's.
 
 ## Inspiration and provenance
 
@@ -152,7 +205,7 @@ under-informative first card format and a fixed-boundary prediction artifact; th
 current cards surface more of the measurements already present, and adaptive mode
 now provides a causal alternative while fixed windows remain the baseline.
 
-Synchronized lyrics, chroma, cross-boundary pulse continuity, graphics and
-automatic harness integration are deliberately deferred. The next step is release
-review and clean-install validation, not feature expansion. No claim of feature
-parity with MME is made.
+Chroma, cross-boundary pulse continuity, graphics, and automatic harness
+integration remain deliberately deferred. **Synchronized lyrics are no longer
+among them** — see the *Lyrics, delivered inside the passage* section above. No
+claim of feature parity with MME is made.
